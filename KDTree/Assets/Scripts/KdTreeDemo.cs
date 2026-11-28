@@ -6,17 +6,17 @@ using Debug = UnityEngine.Debug;
 
 public class KdTreeDemo : MonoBehaviour
 {
-    [Header("Szene")]
+    [Header("Scene")]
     public Transform sceneRoot;          // SceneGeometry
     public Camera viewCamera;
 
-    [Header("Darstellung")]
+    [Header("Visualization")]
     public KdWireframe treeWireframe;
     public KdWireframe visitedWireframe;
     public HitHighlighter highlighter;
     public LineRenderer rayLine;
 
-    [Header("Baum")]
+    [Header("Tree")]
     public int maxLeafSize = 4;
     public int maxDepth = 20;
 
