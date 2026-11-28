@@ -1,6 +1,6 @@
 # Assignment 2: k-d Tree & Raycast
 
-**Gruppe:** `<ID>` | **Mitglieder:** `<Name 1>`, `<Name 2>`
+**Mitglieder:** Andreas Knabel, Eric Drößiger
 
 ## Öffnen und Bauen
 
@@ -28,7 +28,7 @@
 | --- | --- |
 | `Geometry.cs` | Datentypen `Triangle` und `Aabb` |
 | `SceneCollector.cs` | Dreiecke der Szene in Weltkoordinaten sammeln |
-| `Intersect.cs` | Strahl–Box (Slab), Strahl–Dreieck (Möller–Trumbore), Brute-Force-Referenz |
+| `Intersect.cs` | Raycast–Box (Slab), Raycast–Dreieck (Möller–Trumbore), Brute-Force-Referenz |
 | `KdTree.cs` | Aufbau: Achse nach längster Seite, Median-Split, Dreiecke in Blättern |
 | `KdTree.Raycast.cs` | Traversierung von vorne nach hinten |
 | `KdWireframe.cs` | Zellen als Linien-Mesh |
@@ -48,5 +48,6 @@ Ein Knoten wird zum Blatt, wenn
 
 ## Szene
 
-Boden, Würfel, Kugeln, Zylinder, Kapsel, Wand und ein prozedural erzeugter Torusknoten
-(`Assets/Models/TorusKnot.obj`), zusammen 13 324 Dreiecke.
+Boden, Würfel, Kugeln, Zylinder, Kapsel, Wand, ein prozedural erzeugter Torusknoten
+(`Assets/Models/TorusKnot.obj`) und das eigene Modell `Assets/Models/PatchLightModel.fbx`,
+zusammen 14 108 Dreiecke.

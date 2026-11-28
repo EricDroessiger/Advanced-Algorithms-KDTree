@@ -1,27 +1,20 @@
 # Messwerte für den Report
 
-Szene `KdScene`, 13 324 Dreiecke. Je Variante 3000 zufällige Strahlen (von außen und von innen,
-jeder zehnte achsenparallel), gemessen im Unity-Editor im Batch-Modus. 1942 Strahlen trafen,
-alle 3000 Ergebnisse stimmten mit Brute Force überein.
+Szene `KdScene`, 14 108 Dreiecke. Je Variante dieselben 3000 zufälligen Strahlen (von außen und von innen,
+jeder zehnte achsenparallel), gemessen im Windows-Build. 1967 Strahlen trafen, alle Ergebnisse stimmten
+in jeder Variante mit Brute Force überein. Aufbauzeit = Median aus 5 Läufen.
 
-| maxLeafSize | maxDepth | Knoten | Blatt-Einträge / Dreiecke | Aufbau (ms) | Ø Dreieckstests k-d | Brute Force |
+| maxLeafSize | maxDepth | Knoten | Blatt-Einträge / Dreiecke | Aufbau (ms) | Ø Dreieckstests | Ø Zeit pro Strahl (ms) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 20 | 24 929 | 6,17 | 311 | 109,9 | 13 324 |
-| 4 | 20 | 23 141 | 6,04 | 215 | 110,0 | 13 324 |
-| 16 | 20 | 7 327 | 3,75 | 163 | 129,7 | 13 324 |
-| 4 | 10 | 2 037 | 2,35 | 135 | 233,8 | 13 324 |
+| 1 | 20 | 23 457 | 5,87 | 232 | 212,4 | 0,018 |
+| 4 | 20 | 21 817 | 5,76 | 225 | 212,5 | 0,018 |
+| 16 | 20 | 7 411 | 3,79 | 178 | 226,7 | 0,019 |
+| 4 | 10 | 1 995 | 2,40 | 143 | 322,4 | 0,025 |
+| Brute Force | | | | | 14 108 | 0,869 |
 
-Die Aufbauzeiten schwanken von Lauf zu Lauf; die Anzahlen sind reproduzierbar.
+## Mit und ohne zusätzliche Abbruchregeln (4 / 20)
 
-## Beobachtung: Abbruchkriterien
-
-Der reine Median-Split mit Duplikaten (Blatt nur bei `maxLeafSize`, `maxDepth` oder wenn beide
-Kinder alle Dreiecke bekommen) ergab bei 4 / 20:
-
-| | Knoten | Blatt-Einträge / Dreiecke | Ebenen außerhalb der Zelle | Ø Dreieckstests |
-| --- | --- | --- | --- | --- |
-| ohne Zusatzregeln | 286 051 | 45,68 | 79 916 | 132,3 |
-| mit Zusatzregeln | 23 141 | 6,04 | 0 | 110,0 |
-
-Ursache: Der Schwerpunkt eines Dreiecks, das über die Zelle hinausragt, kann außerhalb der Zelle
-liegen, und Dreiecke mit gemeinsamem Eckpunkt lassen sich durch keine Ebene trennen.
+| | Knoten | Blatt-Einträge / Dreiecke | Ebenen außerhalb der Zelle | Aufbau (ms) | Ø Dreieckstests |
+| --- | --- | --- | --- | --- | --- |
+| ohne | 312 767 | 55,22 | 87 678 | 660 | 268,6 |
+| mit | 21 817 | 5,76 | 0 | 225 | 212,5 |

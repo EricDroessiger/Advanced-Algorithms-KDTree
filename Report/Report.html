@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Assignment 2: k-d Tree und Raycast</title>
+<style>
+  @page { size: A4; margin: 18mm 18mm 18mm 18mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; margin: 0; }
+  h1 { font-size: 19pt; margin: 0 0 2pt; }
+  h2 { font-size: 13pt; margin: 16pt 0 5pt; border-bottom: 1px solid #bbb; padding-bottom: 2pt; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 18pt; }
+  .meta { color: #555; margin-bottom: 10pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #bbb; padding: 3pt 6pt; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  td.n, th.n { text-align: right; }
+  figure { margin: 8pt 0; break-inside: avoid; text-align: center; }
+  figure img, figure svg { max-width: 100%; border: 1px solid #bbb; }
+  figure svg { border: none; }
+  figcaption { font-size: 9pt; color: #555; margin-top: 3pt; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<h1>Assignment 2: k-d Tree und Raycast</h1>
+<p class="meta"> Andreas Knabel, Eric Drößiger</p>
+
+<h2>1. Worum geht es?</h2>
+<p>Unser Programm zeigt eine 3D-Szene. Alle Objekte darin bestehen aus Dreiecken, insgesamt 14&nbsp;108 Stück.
+Drückt man die Taste <code>F</code>, geht ein Raycast, aus der Kamera nach vorne. Das erste Dreieck,
+das er trifft, wird rot.</p>
+<p>Die einfachste Lösung wäre, jedes Mal alle 14&nbsp;108 Dreiecke zu prüfen quasi als <b>Brute Force</b>. Schneller geht es mit einem <b>k-d Tree</b>: Er teilt den Raum in kleine Boxen ein.
+Der Raycast muss dann nur die Dreiecke in den Boxen prüfen, durch die er wirklich läuft.</p>
+<p>Ein Vergleich: Wer ein Buch in einer Bibliothek sucht, geht nicht jedes Regal ab, sondern
+zuerst in die richtige Abteilung, dann zum richtigen Regal.</p>
+
+<h2>2. Umsetzung</h2>
+<p>Wir verwenden Unity 6 (6000.5.6f1) und C#. Unity kümmert sich nur um Anzeige, Kamera und Eingabe.
+Der Baum und alle Schnitt-Tests stehen in eigenem Code. Die Unity-Physik wird nicht benutzt,
+die Szene enthält keine Collider.</p>
+<table>
+  <tr><th>Datei</th><th>Aufgabe</th></tr>
+  <tr><td><code>Geometry.cs</code></td><td>Was ist ein Dreieck, was ist eine Box (Bounding Box)?</td></tr>
+  <tr><td><code>SceneCollector.cs</code></td><td>Sammelt beim Start alle Dreiecke der Szene ein.</td></tr>
+  <tr><td><code>KdTree.cs</code></td><td>Baut den Baum.</td></tr>
+  <tr><td><code>KdTree.Raycast.cs</code></td><td>Schickt den Raycast durch den Baum.</td></tr>
+  <tr><td><code>Intersect.cs</code></td><td>Prüft: Trifft der Raycast eine Box oder ein Dreieck? Enthält auch Brute Force.</td></tr>
+  <tr><td><code>KdWireframe.cs</code>, <code>HitHighlighter.cs</code></td><td>Zeichnen die Boxen und das rote Dreieck.</td></tr>
+  <tr><td><code>FlyCamera.cs</code>, <code>KdTreeDemo.cs</code></td><td>Kamera, Tasten und Info-Anzeige.</td></tr>
+</table>
+<p><b>Steuerung:</b> rechte Maustaste = umsehen (dazu WASD und Q/E zum Fliegen), mittlere Maustaste =
+verschieben, Mausrad = vor und zurück, <code>F</code> = Raycast, <code>K</code> = Boxen ein/aus,
+<code>V</code> = besuchte Boxen ein/aus, Pfeil hoch/runter = angezeigte Tiefe.</p>
+<p>Die Szene enthält einen Boden, eine Wand, Würfel, Kugeln, Zylinder, eine Kapsel, einen berechneten
+Torusknoten und unser eigenes Modell <code>PatchLightModel</code>. So gibt es große Flächen und feine Details.</p>
+
+<h2>3. So wird der Baum gebaut</h2>
+<p>Am Anfang liegt eine große Box um die ganze Szene. Dann wird immer wieder dasselbe gemacht:</p>
+<ol>
+  <li><b>Längste Seite suchen.</b> Ist die Box zum Beispiel in x-Richtung am längsten, wird quer zu x geschnitten.</li>
+  <li><b>Median suchen.</b> Wir sortieren die Dreiecke nach ihrem Mittelpunkt (Schwerpunkt) auf dieser Achse
+      und nehmen den Wert in der Mitte. So liegt ungefähr die Hälfte der Dreiecke auf jeder Seite.</li>
+  <li><b>Schneiden.</b> Aus einer Box werden zwei. Jedes Dreieck kommt auf die Seite, auf der es liegt.
+      Ragt es über die Schnittebene, kommt es in <b>beide</b> Boxen.</li>
+  <li><b>Wiederholen</b> für jede der beiden neuen Boxen.</li>
+</ol>
+<figure>
+<svg width="520" height="170" viewBox="0 0 520 170" font-family="Segoe UI, Arial" font-size="12">
+  <rect x="10" y="20" width="230" height="110" fill="none" stroke="#333"/>
+  <polygon points="30,100 60,50 80,105" fill="#cfe3ff" stroke="#333"/>
+  <polygon points="95,55 150,70 110,110" fill="#ffd9a0" stroke="#333"/>
+  <polygon points="170,45 215,50 190,90" fill="#cfe3ff" stroke="#333"/>
+  <line x1="120" y1="12" x2="120" y2="138" stroke="#d22" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="125" y="155" text-anchor="middle">Schnitt beim Median (rot)</text>
+  <text x="272" y="80" font-size="22">&#8594;</text>
+  <rect x="310" y="20" width="95" height="110" fill="none" stroke="#333"/>
+  <rect x="415" y="20" width="95" height="110" fill="none" stroke="#333"/>
+  <text x="357" y="60" text-anchor="middle">links:</text>
+  <text x="357" y="80" text-anchor="middle">blau 1, orange</text>
+  <text x="462" y="60" text-anchor="middle">rechts:</text>
+  <text x="462" y="80" text-anchor="middle">orange, blau 2</text>
+  <text x="410" y="155" text-anchor="middle">Das orange Dreieck steht in beiden.</text>
+</svg>
+<figcaption>Abbildung 1: Ein Schnitt, vereinfacht in 2D.</figcaption>
+</figure>
+
+<h3>Warum so?</h3>
+<ul>
+  <li><b>Längste Seite:</b> So entstehen keine langen, dünnen Boxen.</li>
+  <li><b>Median:</b> Beide Hälften bekommen ähnlich viel Arbeit, der Baum bleibt ausgeglichen.</li>
+  <li><b>Beide Seiten:</b> Der Baum teilt den Raum, nicht die Objekte. Stünde ein überstehendes Dreieck nur auf
+      einer Seite, würde ein Raycast auf der anderen Seite es übersehen.</li>
+</ul>
+
+<h3>Wann hört das Teilen auf?</h3>
+<p>Eine Box, die nicht weiter geteilt wird, heißt <b>Blatt</b>. Dort sind die Dreiecke gespeichert.
+Eine Box wird zum Blatt, wenn</p>
+<ul>
+  <li>sie höchstens 4 Dreiecke enthält, oder</li>
+  <li>20 Teilungen erreicht sind (Sicherheitsgrenze, damit es sicher endet), oder</li>
+  <li>der Median nicht innerhalb der Box liegt, oder</li>
+  <li>beim Teilen mehr als die Hälfte der Dreiecke doppelt gespeichert werden müsste.</li>
+</ul>
+<p>Die letzten zwei Regeln haben wir ergänzt. Der Mittelpunkt eines großen, überstehenden Dreiecks kann nämlich
+außerhalb der Box liegen. Und Dreiecke, die sich eine Ecke teilen, lassen sich durch keinen Schnitt
+trennen. Ohne diese Regeln wurde der Baum viel zu groß (siehe Abschnitt 5).</p>
+<p>Zur Laufzeit: Wir sortieren auf jeder Ebene neu. Das ergibt ungefähr O(n log² n), solange wenige Dreiecke
+doppelt vorkommen.</p>
+
+<h2>4. So läuft der Raycast durch den Baum</h2>
+<ol>
+  <li>Trifft der Raycast die große Box nicht, sind wir sofort fertig.</li>
+  <li>An jedem Schnitt besuchen wir <b>zuerst die nähere</b> Hälfte, also die, in der der Raycast startet.
+      Danach die fernere, falls der Raycast sie erreicht.</li>
+  <li>In einem Blatt prüfen wir alle Dreiecke und merken uns den nächstgelegenen Treffer.</li>
+  <li>Boxen, die erst <b>hinter</b> diesem Treffer beginnen, überspringen wir. Darin kann nichts näher sein.
+      Deshalb ist das Ergebnis sicher der erste Treffer.</li>
+</ol>
+<p>Für die Schnitt-Tests nutzen wir zwei bekannte Verfahren: den <b>Slab-Test</b> für Boxen und
+<b>Möller&ndash;Trumbore</b> für Dreiecke.</p>
+<p><b>Ist das Ergebnis richtig?</b> Bei jedem Druck auf <code>F</code> läuft Brute Force zur Kontrolle mit, und die
+Anzeige meldet, ob beide gleich sind. Zusätzlich haben wir 3000 zufällige Raycasts automatisch getestet
+(von außen und von innen, ein Teil davon genau entlang einer Achse). 1967 trafen etwas.
+Alle 3000 Ergebnisse stimmten mit Brute Force überein.</p>
+
+<figure>
+<img src="bilder/treffer.png" alt="Treffer auf dem eigenen Modell mit gelben Boxen">
+<figcaption>Abbildung 2: Treffer auf unserem Modell. Rot das getroffene Dreieck, gelb die besuchten Blätter,
+grün die Boxen bis Tiefe 3.</figcaption>
+</figure>
+<figure>
+<img src="bilder/strahl.png" alt="Derselbe Raycast von der Seite">
+<figcaption>Abbildung 3: Derselbe Raycast von der Seite. Nur die Boxen entlang des Raycasts wurden besucht.</figcaption>
+</figure>
+
+<h2>5. Messungen und Beobachtungen</h2>
+<p>Gemessen im Windows-Build auf einem unserer PCs. Jede Zeile verwendet dieselben 3000 Raycasts.
+Die Aufbauzeit ist der mittlere Wert (Median) aus 5 Durchläufen.</p>
+<table>
+  <tr><th class="n">max. Dreiecke pro Blatt</th><th class="n">max. Tiefe</th><th class="n">Knoten</th>
+      <th class="n">Speichereinträge pro Dreieck</th><th class="n">Aufbau (ms)</th>
+      <th class="n">Dreieckstests pro Raycast</th><th class="n">Zeit pro Raycast (ms)</th></tr>
+  <tr><td class="n">1</td><td class="n">20</td><td class="n">23&nbsp;457</td><td class="n">5,87</td><td class="n">232</td><td class="n">212</td><td class="n">0,018</td></tr>
+  <tr><td class="n"><b>4</b></td><td class="n"><b>20</b></td><td class="n"><b>21&nbsp;817</b></td><td class="n"><b>5,76</b></td><td class="n"><b>225</b></td><td class="n"><b>213</b></td><td class="n"><b>0,018</b></td></tr>
+  <tr><td class="n">16</td><td class="n">20</td><td class="n">7&nbsp;411</td><td class="n">3,79</td><td class="n">178</td><td class="n">227</td><td class="n">0,019</td></tr>
+  <tr><td class="n">4</td><td class="n">10</td><td class="n">1&nbsp;995</td><td class="n">2,40</td><td class="n">143</td><td class="n">322</td><td class="n">0,025</td></tr>
+  <tr><td colspan="5">Brute Force (ohne Baum)</td><td class="n">14&nbsp;108</td><td class="n">0,869</td></tr>
+</table>
+
+<h3>Was sieht man daran?</h3>
+<ul>
+  <li><b>Der Baum lohnt sich.</b> Mit unserer Einstellung (4 / 20) prüft er pro Raycast nur etwa 213 statt
+      14&nbsp;108 Dreiecke, also rund 66-mal weniger. In der Zeit ist er ungefähr 49-mal schneller. Der Gewinn
+      bei der Zeit ist kleiner, weil auch das Durchlaufen des Baums Arbeit kostet.</li>
+  <li><b>Der Aufbau kostet einmalig Zeit.</b> Rund 225 ms beim Start.</li>
+  <li><b>Weniger Tiefe heißt mehr Tests.</b> Bei Tiefe 10 ist der Baum klein, aber die Blätter sind voller.</li>
+  <li><b>Blattgröße 1 oder 4 macht kaum einen Unterschied.</b> Vermutlich greifen in dichten Bereichen vorher
+      die anderen Abbruchregeln. Blattgröße 16 braucht nur ein Drittel der Knoten und ist fast gleich schnell.</li>
+  <li><b>Der erste Raycast ist langsamer.</b> In Abbildung 2 zeigt die Anzeige 0,8 ms statt etwa 0,02 ms.
+      Vermutlich muss das Programm den Code beim ersten Aufruf erst vorbereiten. Einzelne Zeiten sind deshalb
+      wenig aussagekräftig, die Anzahl der Tests ist verlässlicher.</li>
+</ul>
+
+<h3>Die zwei zusätzlichen Regeln</h3>
+<table>
+  <tr><th>Einstellung 4 / 20</th><th class="n">ohne Zusatzregeln</th><th class="n">mit Zusatzregeln</th></tr>
+  <tr><td>Knoten</td><td class="n">312&nbsp;767</td><td class="n">21&nbsp;817</td></tr>
+  <tr><td>Speichereinträge pro Dreieck</td><td class="n">55,22</td><td class="n">5,76</td></tr>
+  <tr><td>Schnitte außerhalb der Box</td><td class="n">87&nbsp;678</td><td class="n">0</td></tr>
+  <tr><td>Aufbau (ms)</td><td class="n">660</td><td class="n">225</td></tr>
+  <tr><td>Dreieckstests pro Raycast</td><td class="n">269</td><td class="n">213</td></tr>
+</table>
+<p>"Ohne Zusatzregeln" heißt: Blatt nur bei wenigen Dreiecken, bei maximaler Tiefe oder wenn beide Hälften alle
+Dreiecke bekämen. Auch diese Variante fand die richtigen Treffer, brauchte aber viel mehr Speicher.</p>
+
+<figure>
+<img src="bilder/zellen.png" alt="Boxen bis Tiefe 9">
+<figcaption>Abbildung 4: Boxen bis Tiefe 9. Wo viele kleine Dreiecke liegen (Torusknoten), entstehen viele
+kleine Boxen. Über freien Flächen bleiben sie groß.</figcaption>
+</figure>
+
+<h3>Grenzen unseres Ansatzes</h3>
+<ul>
+  <li>Dreiecke werden mehrfach gespeichert, im Schnitt fast sechsmal.</li>
+  <li>An manchen Stellen bleiben große Blätter (bis zu 157 Dreiecke), weil sich die Dreiecke dort nicht sinnvoll
+      trennen lassen.</li>
+  <li>Der Baum wird nur beim Start gebaut. Bewegt sich ein Objekt, stimmt er nicht mehr.</li>
+  <li>Der Median achtet nur auf die Anzahl der Dreiecke. Verfahren wie die Surface Area Heuristic berücksichtigen
+      auch die Größe der Boxen und könnten bessere Bäume liefern. Das haben wir nicht getestet.</li>
+</ul>
+
+<h2>6. Verwendete Hilfsmittel</h2>
+<p>Wir haben KI-Unterstützung (Claude Code) verwendet: beim Umsetzen des Unity Frameworks, beim Aufbau der Szene, Erstellung des Torus Meshes, beim Finden und Beheben von Bugs, bei den automatischen Messungen und als Unterstützung beim Schreiben dieses Reports.</p>
+
+</body>
+</html>
