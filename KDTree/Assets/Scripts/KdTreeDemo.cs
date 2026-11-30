@@ -57,6 +57,7 @@ public class KdTreeDemo : MonoBehaviour
 
     void Update()
     {
+        //Controls
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
 
@@ -76,7 +77,9 @@ public class KdTreeDemo : MonoBehaviour
         }
     }
 
-    /// Zeigt die Unterteilung bis zur gewählten Tiefe: Knoten auf dieser Tiefe
+
+    /// Welche Boxen gezeigt werden
+    /// Zeigt die Unterteilung bis zur gewählten Tiefe: Knoten/Node auf dieser Tiefe
     /// plus Blätter, die schon früher enden.
     void UpdateWireframe()
     {
@@ -89,6 +92,8 @@ public class KdTreeDemo : MonoBehaviour
         treeWireframe.Show(boxes);
     }
 
+
+
     void CastRay()
     {
         Transform cam = viewCamera.transform;
@@ -100,7 +105,7 @@ public class KdTreeDemo : MonoBehaviour
         int hit = tree.Raycast(ray, out float t, stats);
         double kdMs = sw.Elapsed.TotalMilliseconds;
 
-        // Brute Force als Kontrolle
+        // Brute Force Test als Kontrolle
         sw.Restart();
         int bf = Intersect.BruteForce(ray, triangles, out float bfT, out int bfTests);
         double bfMs = sw.Elapsed.TotalMilliseconds;
@@ -129,6 +134,11 @@ public class KdTreeDemo : MonoBehaviour
         rayInfo += same ? "\nErgebnis = Brute Force" : "\nACHTUNG: weicht von Brute Force ab";
         Debug.Log(rayInfo);
     }
+
+
+
+
+
 
     void OnGUI()
     {
